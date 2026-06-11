@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>🏏 Cricket Dashboard</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    min-height:100vh;
+}
+
+header{
+    background:#1e293b;
+    text-align:center;
+    padding:20px;
+    font-size:32px;
+    font-weight:bold;
+    box-shadow:0 2px 10px rgba(0,0,0,.4);
+}
+
+.container{
+    max-width:1300px;
+    margin:auto;
+    padding:20px;
+}
+
+.info{
+    text-align:center;
+    color:#94a3b8;
+    margin-bottom:20px;
+}
+
+.controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+#search{
+    flex:1;
+    min-width:250px;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:16px;
+    font-weight:bold;
+}
+
+.tab{
+    background:#334155;
+    color:white;
+}
+
+.tab.active{
+    background:#2563eb;
+}
+
+.refresh{
+    background:#16a34a;
+    color:white;
+}
+
+.count{
+    font-size:22px;
+    margin-bottom:20px;
+    font-weight:bold;
+}
+
+#matches{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(350px,1fr));
+    gap:20px;
+}
+
+.match-card{
+    background:#1e293b;
+    border-radius:15px;
+    padding:20px;
+    box-shadow:0 0 15px rgba(0,0,0,.3);
+    transition:.3s;
+}
+
+.match-card:hover{
+    transform:translateY(-5px);
+}
+
+.match-title{
+    font-size:22px;
+    font-weight:bold;
+    margin-bottom:15px;
+    line-height:1.4;
+}
+
+.match-type{
+    color:#fbbf24;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+.match-date{
+    color:#94a3b8;
+    margin-bottom:15px;
+}
+
+.team{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:12px 0;
+    font-size:18px;
+}
+
+.team img{
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    object-fit:cover;
+}
+
+.score{
+    color:#38bdf8;
+    margin-top:10px;
+    font-size:18px;
+    font-weight:bold;
+}
+
+.status{
+    margin-top:15px;
+    color:#22c55e;
+    font-weight:bold;
+    line-height:1.5;
+}
+
+.loading{
+    text-align:center;
+    font-size:28px;
+    padding:50px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+🏏 Cricket Dashboard
+</header>
+
+<div class="container">
+
+<div class="info">
+Auto Refresh Every 5 Minutes
+</div>
+
+<div class="controls">
+
+<input
+type="text"
+id="search"
+placeholder="🔍 Search Match..."
+>
+
+<button class="tab active" onclick="changeTab('all',this)">
+All
+</button>
+
+<button class="tab" onclick="changeTab('live',this)">
+Live
+</button>
+
+<button class="tab" onclick="changeTab('recent',this)">
+Recent
+</button>
+
+<button class="tab" onclick="changeTab('upcoming',this)">
+Upcoming
+</button>
+
+<button class="refresh" onclick="loadMatches()">
+🔄 Refresh
+</button>
+
+</div>
+
+<div id="count" class="count">
+Total Matches: 0
+</div>
+
+<div id="matches">
+Loading...
+</div>
+
+</div>
+
+<script>
+
+const API_KEY = "06579375-b996-4d8b-90e9-c820c51b8506";
+
+let allMatches = [];
+let currentTab = "all";
+console.log(allMatches);
+
+async function loadMatches(){
+
+    try{
+
+        document.getElementById("matches").innerHTML =
+        "<div class='loading'>⏳ Loading Matches...</div>";
+
+        const response = await fetch(
+        "https://api.cricapi.com/v1/currentMatches?apikey=" +
+        API_KEY +
+        "&offset=0"
+        );
+
+        const data = await response.json();
+
+        console.log("FULL RESPONSE:");
+        console.log(data);
+
+        allMatches = data.data || [];
+
+        filterMatches();
+
+    }
+
+    catch(error){
+
+        console.error(error);
+
+        document.getElementById("matches").innerHTML =
+        "<div class='loading'>❌ "+error.message+"</div>";
+
+    }
+
+}
+
+function changeTab(tab,button){
+
+    currentTab = tab;
+
+    document.querySelectorAll(".tab")
+    .forEach(btn=>btn.classList.remove("active"));
+
+    button.classList.add("active");
+
+    filterMatches();
+
+}
+
+function filterMatches(){
+
+    let matches = [...allMatches];
+
+    const search =
+    document.getElementById("search")
+    .value
+    .toLowerCase();
+
+    if(search){
+
+        matches = matches.filter(match=>
+
+            match.name &&
+            match.name.toLowerCase().includes(search)
+
+        );
+
+    }
+
+    if(currentTab === "live"){
+
+        matches = matches.filter(match=>
+
+            match.status &&
+            !match.status.toLowerCase().includes("won")
+
+        );
+
+    }
+
+    if(currentTab === "recent"){
+
+        matches = matches.filter(match=>
+
+            match.status &&
+            match.status.toLowerCase().includes("won")
+
+        );
+
+    }
+
+    if(currentTab === "upcoming"){
+
+        matches = matches.filter(match=>
+
+            !match.matchStarted
+
+        );
+
+    }
+
+    displayMatches(matches);
+
+}
+
+function displayMatches(matches){
+
+    document.getElementById("count").innerHTML =
+    "Total Matches: " + matches.length;
+
+    let html = "";
+
+    if(matches.length === 0){
+
+        html =
+        "<div class='loading'>No Matches Found</div>";
+
+    }
+
+    else{
+
+        matches.forEach(match=>{
+
+            html += `
+
+            <div class="match-card">
+
+                <div class="match-title">
+                    ${match.name || "Cricket Match"}
+                </div>
+
+                <div class="match-type">
+                    🏆 ${(match.matchType || "Cricket").toUpperCase()}
+                </div>
+
+                <div class="match-date">
+                    📅 ${new Date(match.date).toLocaleString()}
+                </div>
+
+                <div class="team">
+                    <img src="${match.teamInfo?.[0]?.img || ''}">
+                    ${match.teams?.[0] || "Team 1"}
+                </div>
+
+                <div class="team">
+                    <img src="${match.teamInfo?.[1]?.img || ''}">
+                    ${match.teams?.[1] || "Team 2"}
+                </div>
+
+                <div class="score">
+                    📊
+                    ${match.score?.[0]?.r || 0}/
+                    ${match.score?.[0]?.w || 0}
+                    (${match.score?.[0]?.o || 0} ov)
+                </div>
+
+                <div class="status">
+                    ${match.status || "No Status Available"}
+                </div>
+
+            </div>
+
+            `;
+
+        });
+
+    }
+
+    document.getElementById("matches").innerHTML = html;
+
+}
+
+document
+.getElementById("search")
+.addEventListener("input",filterMatches);
+
+loadMatches();
+
+setInterval(loadMatches,300000);
+
+</script>
+
+</body>
+</html>
